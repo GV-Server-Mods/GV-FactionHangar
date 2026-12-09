@@ -1,24 +1,17 @@
-# known defect: (hub #657, runbook E9 (c)): a grid stored in the faction hangar and unhangared loses its safe zone. The zone entity is
-# closed when the grid is removed, but the stored copy of the block still holds the old zone's id (SafeZoneId, taken before the
-# close). On spawn the block takes that id as its zone, so it shows "Create Safe Zone" on (the "Safe Zone: Inactive" line, 1 W) with
-# no zone behind it, and it cannot make a new one while the id is set: the player has to switch it off and on, then wait the
-# 120 s start-up again. A save and reload keeps the zone only because the world save keeps the zone entity and its id.
-# Smallest fix (hangar): when a stored grid is spawned, for each safe zone block with a SafeZoneId, set the id to 0 and the
-# CreateSafeZoneOnSpawn flag of its MySafeZoneComponent to true; the game then makes the zone on the first frame, already on.
-# The zone's start-up is skipped and its upkeep time (frozen while stored) carries over.
-# The refill in GVK_Settings reads IMySafeZoneBlock.IsSafeZoneEnabled, which is only "the block's zone id is not 0", so it
-# still refills here (hangar-safezone-h2).
-set world GameMode=Survival
+# E9 (c), hub #859: a grid stored in the faction hangar and unhangared gets its safe zone back. The zone entity is closed when the grid is removed, and the stored block still holds the closed zone's id, so the hangar clears the id and asks for a new zone on spawn. The zone is up at once, with no 120 s start-up, and it protects the grid.
 put !FactionHangarConfig.xml tests/live/config/fast.xml
 reload
+set world GameMode=Survival
 faction create TST Test
 faction join TST
 build z LargeBlockBatteryBlock SafeZoneBlock at=3569,36772,26952 station owner=player
 move player z+10,0,0
 wait 1
 until z/SafeZone working=true within=5
-set z/SafeZone SafeZoneCreate=true
-until z/SafeZone safezone=true within=10
+set z/SafeZone item:Component/ZoneChip=2
+set z/SafeZone safezone=true
+wait 125
+expect z/SafeZone detail~"Safe Zone: Enabled"
 expect world safezones=1
 chat /fh store
 wait 1
@@ -27,8 +20,13 @@ until world chat~"Successfully stored" within=10
 expect world safezones=0
 chat /fh load 0.true
 until z exists within=10
-# The control that passes: the switch is on, as before the store.
+# The zone is back at once, from the id-less block, with no 120 s start-up.
+until world safezones=1 within=5
+expect z/SafeZone safezone=true
 expect z/SafeZone SafeZoneCreate=true
-# The zone itself is back within a few seconds.
-wait 5
-expect world safezones=1
+# It protects: the zone refuses damage, and the grid takes none.
+expect z/SafeZone safezone.allowed:Damage=false
+expect z/Battery integrity=100
+damage z/Battery 500
+wait 1
+expect z/Battery integrity=100

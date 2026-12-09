@@ -1,5 +1,6 @@
 ﻿using Sandbox.ModAPI;
 using VRage.Game.Components;
+using ObjectBuilders.SafeZone;
 using VRageMath;
 using Sandbox.Game.Entities;
 using VRage.Game.Entity;
@@ -882,6 +883,27 @@ namespace CustomHangar
             SpawnGridsFromOb(new List<MyObjectBuilder_CubeGrid>(obs), request.intValue, request.hangarType, playerId, cost, resolvedType, true);
         }
 
+        // A stored grid's shield block still holds the id of the zone that was closed when it was stored,
+        // and the game makes no new zone while that id is set. Clear the id and set the component's
+        // CreateSafeZoneOnSpawn flag so the block makes its zone on spawn. The component's object builder type is not
+        // on the mod whitelist, so the flag is set in the grid's XML.
+        private static MyObjectBuilder_CubeGrid ResetStoredSafeZones(MyObjectBuilder_CubeGrid gridOb)
+        {
+            bool hasSafeZoneBlock = false;
+            foreach (MyObjectBuilder_CubeBlock blockOb in gridOb.CubeBlocks)
+            {
+                var safeZoneBlock = blockOb as MyObjectBuilder_SafeZoneBlock;
+                if (safeZoneBlock == null) continue;
+                safeZoneBlock.SafeZoneId = 0;
+                hasSafeZoneBlock = true;
+            }
+            if (!hasSafeZoneBlock) return gridOb;
+
+            string xml = MyAPIGateway.Utilities.SerializeToXML(gridOb).Replace(
+                "<CreateSafeZoneOnSpawn>false</CreateSafeZoneOnSpawn>", "<CreateSafeZoneOnSpawn>true</CreateSafeZoneOnSpawn>");
+            return MyAPIGateway.Utilities.SerializeFromXML<MyObjectBuilder_CubeGrid>(xml) ?? gridOb;
+        }
+
         // Server
         public void SpawnGridsFromOb(List<MyObjectBuilder_CubeGrid> obs, int index, HangarType sentHangarType, long playerId, long cost, SpawnType spawnType, bool checkForIntersections)
         {
@@ -898,6 +920,7 @@ namespace CustomHangar
                 MyObjectBuilder_CubeGrid cloneOb = obs[i].Clone() as MyObjectBuilder_CubeGrid;
                 if (cloneOb == null) continue;
 
+                cloneOb = ResetStoredSafeZones(cloneOb);
                 cloneOb.CreatePhysics = true;
                 IMyEntity ent = MyAPIGateway.Entities.CreateFromObjectBuilder(cloneOb);
                 var cubeGrid = ent as MyCubeGrid;
