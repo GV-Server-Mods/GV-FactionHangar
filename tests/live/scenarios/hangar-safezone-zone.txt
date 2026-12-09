@@ -1,8 +1,13 @@
-# known defect: a grid stored in the faction hangar and unhangared loses its safe zone. The block still says SafeZoneCreate=true
-# (and GVK_Settings' H2 refill reads that switch), but the zone entity is not created again: the block's saved SafeZoneId points
-# at the deleted zone, and the game only makes a new one on spawn when the blueprint carries CreateSafeZoneOnSpawn
-# (MySafeZoneBlock.OnAddedToScene; only a block transfer sets it). A save and reload keeps the zone, so the hangar's store
-# snapshot is what loses it. E9 (c), hub #657.
+# known defect: (hub #657, runbook E9 (c)): a grid stored in the faction hangar and unhangared loses its safe zone. The zone entity is
+# closed when the grid is removed, but the stored copy of the block still holds the old zone's id (SafeZoneId, taken before the
+# close). On spawn the block takes that id as its zone, so it shows "Create Safe Zone" on (the "Safe Zone: Inactive" line, 1 W) with
+# no zone behind it, and it cannot make a new one while the id is set: the player has to switch it off and on, then wait the
+# 120 s start-up again. A save and reload keeps the zone only because the world save keeps the zone entity and its id.
+# Smallest fix (hangar): when a stored grid is spawned, for each safe zone block with a SafeZoneId, set the id to 0 and the
+# CreateSafeZoneOnSpawn flag of its MySafeZoneComponent to true; the game then makes the zone on the first frame, already on.
+# The zone's start-up is skipped and its upkeep time (frozen while stored) carries over.
+# The refill in GVK_Settings reads IMySafeZoneBlock.IsSafeZoneEnabled, which is only "the block's zone id is not 0", so it
+# still refills here (hangar-safezone-h2).
 set world GameMode=Survival
 put !FactionHangarConfig.xml tests/live/config/fast.xml
 reload

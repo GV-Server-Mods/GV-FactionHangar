@@ -1,6 +1,8 @@
 # E9 (c), hub #657: a Faction Hangar store and unhangar of a grid with a safe zone refills the suit. (a), (b), (d)-(f) are
 # GVK_Settings' safezone-h2.txt. The grid is stored (the zone goes with it), the suit no longer refills, and the grid is
-# unhangared at its original place and the suit refills again (GVK_Settings' H2 mod reads the block's switch).
+# unhangared at its original place and the suit refills again. That second refill is not proof the zone is back: GVK_Settings'
+# H2 mod reads IMySafeZoneBlock.IsSafeZoneEnabled, which the game answers with "the block's zone id is not 0", and the
+# respawned block keeps the old, dead id. The zone itself is checked in hangar-safezone-zone.
 set world GameMode=Survival
 put !FactionHangarConfig.xml tests/live/config/fast.xml
 reload

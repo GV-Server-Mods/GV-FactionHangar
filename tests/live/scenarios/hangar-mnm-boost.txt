@@ -1,8 +1,8 @@
-# known defect: I14 (runbook), a grid with an M&M that has boost time goes into the faction hangar and comes back with no boost time
-# and its settings off (Boost OFF, 00:00:00, AutoRepairEnable false), where the M&M's own code (LoadSettings) is written to keep the
-# boost time of a respawned block. The same loss happens on a plain save and reload (hangar-mnm-save-reload), and the block's mod
-# storage stays "none" after a save, so the cause is in how the engine saves the M&M's settings (its IsSerialized) or in the
-# M&M, not in the hangar. Check in the real game first (boost, save, reload) before filing anything.
+# known defect: (runbook I14): a grid with an M&M that has boost time goes into the faction hangar and comes back with no boost
+# time and its settings off (Boost OFF, 00:00:00, Auto Repair off). The cause is not the hangar but GV_MnM: it saves its settings
+# only when the game calls IsSerialized (since 76fb609, hub #790), and the game does not call it for a block that has a second
+# game logic: GVK_Settings' KOTHNoSafezone_Projector is on every projector, so the two are wrapped in a
+# MyCompositeGameLogicComponent, which does not pass IsSerialized on. See hangar-mnm-save-reload for the same loss with no hangar.
 # What it checks: an M&M boosted and in the middle of a repair job is stored and unhangared at its place; it keeps its boost time
 # and no job is running (the job was started before the store; a new id never keeps a running job).
 clear

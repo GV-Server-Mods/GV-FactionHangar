@@ -1,7 +1,10 @@
 # known defect: the control of hangar-mnm-boost, with no hangar: an M&M with boost time and its settings on, a save and a reload.
-# In the engine the boost time and settings are gone afterwards (and the block's mod storage is "none" after the save).
-# The M&M's code says the game asks it to save its settings when it saves the block (IsSerialized). If the real game keeps them
-# over a save and reload, the engine's save is not what the game does and I14 can only be checked in the real game.
+# The boost time and settings are gone afterwards, and the block's mod storage is "none" after the save. Why (read in the game's
+# code and shown in the engine): GV_MnM writes them into mod storage inside IsSerialized (Logic.cs), which the game only calls
+# on a block's own game logic. With GVK_Settings loaded the M&M shares its block with that mod's projector logic, the game wraps both in a
+# MyCompositeGameLogicComponent and IsSerialized is never called. With the M&M alone it is called, but it creates the storage
+# component while the game is walking the block's components, and the first save fails with "Collection was modified" in
+# MyComponentContainer.Serialize (the second save then works and the settings survive).
 clear
 set world GameMode=Survival
 set player dmgmod=0 helmet=true oxygen=1 energy=1
