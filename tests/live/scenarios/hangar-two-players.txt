@@ -1,0 +1,34 @@
+# E11 (hub #661), two players storing at once (the enemy check is off: a player outside the faction counts as an enemy, and the\n# engine cannot put the joined player into the host's faction). The host stores a grid in the faction hangar and a joined player stores theirs in
+# their private hangar in the same seconds; the host's grid is damaged during the delay. The host's store stops, the other
+# player's goes through, and neither throws (any error in the log fails the run).
+clear
+set world GameMode=Survival
+put !FactionHangarConfig.xml tests/live/config/no-enemy-check.xml
+reload
+faction create TST Test
+faction join TST
+move player 3569,36772,26952
+client wait 1
+build hg LargeBlockBatteryBlock LargeBlockSmallGenerator at=3569,36772,26962 station owner=player share=All
+build cg LargeBlockBatteryBlock LargeBlockSmallGenerator at=3569,36772,26992 station owner=client share=All
+wait 1
+move client cg+0,3,3
+client until cg exists within=20
+client wait 2
+chat /fh store
+wait 1
+chat /fh store 0
+client chat /ph store
+client wait 1
+client chat /ph store 0
+until world chat~"Storing Grid hg in 3 seconds" within=5
+client until world chat~"Storing Grid cg in 3 seconds" within=5
+damage hg/Battery 10
+until world chat~"stopped the hangaring" within=3
+until cg exists=false within=10
+client until world chat~"Successfully stored grid cg" within=10
+expect hg exists
+chat /fh list
+until world chat~"does not have any stored grids" within=5
+client chat /ph list
+client until world chat~"[0] cg" within=5

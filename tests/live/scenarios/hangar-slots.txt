@@ -1,0 +1,38 @@
+# E11 (hub #661): a store that is still waiting out its delay already counts as a slot, so with the faction hangar full
+# (stored + pending = the limit, 2 in the test config) a further store is refused, and the refused grid stays where it is.
+# Each store sees one grid only (the list index is not stable with several), so the grids are built one at a time.
+set world GameMode=Survival
+put !FactionHangarConfig.xml tests/live/config/fast.xml
+reload
+faction create TST Test
+faction join TST
+move player 3569,36772,26952
+build a LargeBlockBatteryBlock at=3569,36772,26962 station owner=player
+wait 1
+# One stored for good: 1 of 2.
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Successfully stored grid a" within=10
+expect a exists=false
+# The second is still counting down (3 s) when the third is asked for: 1 stored + 1 pending = 2 of 2.
+build b LargeBlockBatteryBlock at=3569,36772,26962 station owner=player
+wait 1
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Storing Grid b in 3 seconds" within=5
+expect b exists
+build c LargeBlockBatteryBlock at=3569,36772,26992 station owner=player
+wait 1
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"exceeded the amount of stored grids" within=5
+# The refused grid is untouched, the pending one still goes through, and the hangar then holds 2 of 2.
+expect c exists
+until world chat~"Successfully stored grid b" within=10
+expect b exists=false
+expect c exists
+chat /fh list
+until world chat~"Totals: 2/2" within=5

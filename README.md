@@ -19,9 +19,13 @@ Loaded with the rest of the server mods ([Steam collection](https://steamcommuni
 | Path | What is in it |
 | --- | --- |
 | `ModScripts/` | The mod's code: session, config, spawn rules, blueprint I/O, timers, network |
+| `tests/live/` | Engine tests ([SETestKit](https://github.com/Gauge/SETestKit)): `scenarios/hangar-*.txt` and the world configs they load from `config/` |
 
 ## Build
 MDK2 mod project. Code lives in `ModScripts/`. Build `FactionHangar.csproj` to deploy to the local Mods folder.
+
+## Tests
+`setk test` (SETestKit, in this folder) runs the scenarios in the game's own engine, with no game window. They load GVK_Settings and AutoRepair (the M&M) from their deployed copies in `%APPDATA%\SpaceEngineers\Mods`, so build or deploy those first. Each scenario drives the hangar through its `/fh` chat commands; the placed unhangar (a click on the preview) is sent as a hand-built network message, described in `hangar-free-in-own-zone.txt`. A scenario marked `# known defect:` fails on purpose until its bug is fixed.
 
 ## Quick links
 - Hub board and issues: [GV-Server-Mods/GVK-Settings](https://github.com/GV-Server-Mods/GVK-Settings)
