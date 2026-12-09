@@ -1,0 +1,26 @@
+# E11 (hub #661), one player: damage to the grid during the store delay stops the store, nothing is lost and the hangar stays empty;
+# stored again with no damage it goes through.
+set world GameMode=Survival
+put !FactionHangarConfig.xml tests/live/config/fast.xml
+reload
+faction create TST Test
+faction join TST
+move player 3569,36772,26952
+build g LargeBlockBatteryBlock LargeBlockSmallGenerator at=3569,36772,26962 station owner=player
+wait 1
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Storing Grid g in 3 seconds" within=5
+damage g/Battery 10
+until world chat~"stopped the hangaring" within=3
+wait 5
+expect g exists
+chat /fh list
+until world chat~"does not have any stored grids" within=5
+# Again, undamaged.
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Successfully stored grid g" within=10
+expect g exists=false

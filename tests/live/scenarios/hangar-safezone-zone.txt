@@ -1,0 +1,29 @@
+# known defect: a grid stored in the faction hangar and unhangared loses its safe zone. The block still says SafeZoneCreate=true
+# (and GVK_Settings' H2 refill reads that switch), but the zone entity is not created again: the block's saved SafeZoneId points
+# at the deleted zone, and the game only makes a new one on spawn when the blueprint carries CreateSafeZoneOnSpawn
+# (MySafeZoneBlock.OnAddedToScene; only a block transfer sets it). A save and reload keeps the zone, so the hangar's store
+# snapshot is what loses it. E9 (c), hub #657.
+set world GameMode=Survival
+put !FactionHangarConfig.xml tests/live/config/fast.xml
+reload
+faction create TST Test
+faction join TST
+build z LargeBlockBatteryBlock SafeZoneBlock at=3569,36772,26952 station owner=player
+move player z+10,0,0
+wait 1
+until z/SafeZone working=true within=5
+set z/SafeZone SafeZoneCreate=true
+until z/SafeZone safezone=true within=10
+expect world safezones=1
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Successfully stored" within=10
+expect world safezones=0
+chat /fh load 0.true
+until z exists within=10
+# The control that passes: the switch is on, as before the store.
+expect z/SafeZone SafeZoneCreate=true
+# The zone itself is back within a few seconds.
+wait 5
+expect world safezones=1

@@ -1,0 +1,29 @@
+# E11 (hub #661), the control of hangar-auto: with "days since login" at 8 the faction counts as active (the player has just
+# been in the world), so after the same reload nothing is stored and the hangar stays empty.
+clear
+set world GameMode=Survival
+faction create TST Test
+faction join TST
+faction create FRN Friend npc
+faction peace TST FRN
+build ok LargeBlockBatteryBlock at=3569,36772,26952 station owner=player
+build exc LargeBlockBatteryBlock LargeBlockBeacon at=3569,36772,27052 station owner=player
+build dock LargeBlockBatteryBlock@0,1,0 Connector@0,0,0:Forward,Up at=space station noplate owner=player
+build other LargeBlockBatteryBlock@0,1,0 Connector@0,0,0:Backward,Up at=dock+0,0,-2.6 ship noplate owner=FRN
+until dock/Connector working=true within=5
+until other/Connector working=true within=5
+until dock/Connector status=Connectable within=10
+press dock/Connector Lock
+until dock/Connector status=Connected attached=true within=5
+expect dock subgrids=2
+save
+put !FactionHangarConfig.xml tests/live/config/auto-active.xml
+reload
+wait 8
+wait 3
+expect exc exists
+expect dock exists
+expect other exists
+chat /fh list
+until world chat~"does not have any stored grids" within=5
+expect ok exists

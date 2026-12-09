@@ -1,0 +1,66 @@
+# E11 (hub #661): unhangar into your own safe zone is free. A placed unhangar costs mass x distance x 0.01 SC in the test config
+# (dynamic spawning). The three placements, each 1 km or more from where the grid was stored (the zone placements are 40 m from the zone block, so the new grid does not overlap it): in the open (charged), inside a
+# safe zone owned by another faction (charged), and inside one owned by the player's own faction (free, balance unchanged).
+# The engine cannot click the preview, so the click's packet is sent by hand: a SendObToSpawn message (data type 7) for hangar
+# slot 0 of the faction hangar (type 1), with the placement's position in the world and the grid facing forward and up.
+# Bytes: 08 07 (type 7) 12 len (the container: 38 01 = faction hangar, AA 01 len = placement field 21: 0A = position X, Y, Z as
+# doubles (tags 09, 21, 39), 22 = forward and 3A = up as floats (tags 0D, 25, 3D))
+clear
+set world GameMode=Survival
+put !FactionHangarConfig.xml tests/live/config/free-zone.xml
+reload
+faction create TST Test
+faction join TST
+faction create FRN Friend npc
+set player balance=100000000
+# Own zone at Z 27000 and a foreign one at Z 28000, far from the stores (the store list only reaches 500 m).
+build z LargeBlockBatteryBlock SafeZoneBlock at=3569,36772,27000 station owner=player
+build zf LargeBlockBatteryBlock SafeZoneBlock at=3569,36772,28000 station owner=FRN
+# The zones need Zone Chips and a 120 s start-up before they are on (the engine's own rule; the zone entity exists from the start).
+until z/SafeZone working=true within=10
+until zf/SafeZone working=true within=10
+set z/SafeZone item:Component/ZoneChip=20
+set zf/SafeZone item:Component/ZoneChip=20
+set z/SafeZone SafeZoneCreate=true
+set zf/SafeZone SafeZoneCreate=true
+until z/SafeZone detail~"Safe Zone: Enabled" within=150
+until zf/SafeZone detail~"Safe Zone: Enabled" within=150
+# Three grids in the faction hangar, one at a time so each store list holds one grid.
+move player 3569,36772,26000
+build g1 LargeBlockBatteryBlock at=3569,36772,26010 station owner=player
+wait 1
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Successfully stored grid g1" within=10
+build g2 LargeBlockBatteryBlock at=3569,36772,26010 station owner=player
+wait 1
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Successfully stored grid g2" within=10
+build g3 LargeBlockBatteryBlock at=3569,36772,26010 station owner=player
+wait 1
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Successfully stored grid g3" within=10
+# In the open: charged.
+expect g1 exists=false
+netmsg 2355 CAcSRDgBqgE/ChsJAAAAAADiq0AhAAAAAID04UA5AAAAAICJ2UAiDw0AAAAAJQAAAAA9AACAvzoPDQAAAAAlAACAPz0AAAAA server raw
+until g1 exists within=10
+expect player balance<100000000
+# Inside the other faction's zone: charged.
+move player 3569,36772,27990
+wait 1
+set player balance=100000000
+netmsg 2355 CAcSRDgBqgE/ChsJAAAAAADiq0AhAAAAAID04UA5AAAAAABi20AiDw0AAAAAJQAAAAA9AACAvzoPDQAAAAAlAACAPz0AAAAA server raw
+until g2 exists within=10
+expect player balance<100000000
+# Inside the player's own faction's zone: free.
+move player 3569,36772,26990
+wait 1
+set player balance=100000000
+netmsg 2355 CAcSRDgBqgE/ChsJAAAAAADiq0AhAAAAAID04UA5AAAAAABo2kAiDw0AAAAAJQAAAAA9AACAvzoPDQAAAAAlAACAPz0AAAAA server raw
+until g3 exists within=10
+expect player balance=100000000

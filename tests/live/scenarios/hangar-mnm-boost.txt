@@ -1,0 +1,42 @@
+# known defect: I14 (runbook), a grid with an M&M that has boost time goes into the faction hangar and comes back with no boost time
+# and its settings off (Boost OFF, 00:00:00, AutoRepairEnable false), where the M&M's own code (LoadSettings) is written to keep the
+# boost time of a respawned block. The same loss happens on a plain save and reload (hangar-mnm-save-reload), and the block's mod
+# storage stays "none" after a save, so the cause is in how the engine saves the M&M's settings (its IsSerialized) or in the
+# M&M, not in the hangar. Check in the real game first (boost, save, reload) before filing anything.
+# What it checks: an M&M boosted and in the middle of a repair job is stored and unhangared at its place; it keeps its boost time
+# and no job is running (the job was started before the store; a new id never keeps a running job).
+clear
+set world GameMode=Survival WelderSpeedMultiplier=0.25
+set player dmgmod=0 helmet=true oxygen=1 energy=1
+put !FactionHangarConfig.xml tests/live/config/fast.xml
+reload
+faction create TST Test
+faction join TST
+build m LargeBlockBatteryBlock@0,0,0 MnMLarge@1,0,0 LargeBlockSmallContainer@2,0,0 LargeBlockArmorBlock@3,0,0 LargeBlockArmorBlock@4,0,0 LargeBlockArmorBlock@5,0,0 LargeBlockArmorBlock@6,0,0 owner=player at=space ship pin noplate share=All
+until m/Battery working=true within=5
+wait 2
+set m/LargeBlockSmallContainer[0] item:Component/ZoneChip=40
+set m/LargeBlockSmallContainer[0] item:Component/SteelPlate=600
+set m/MnMLarge AutoRepairEnable=true AllowRepairs=true
+set m/MnMLarge Text=40
+press m/MnMLarge Boost
+until m/MnMLarge BoostSwitch=true detail~"Boost ON" within=5
+damage m/LargeBlockArmorBlock[0] 1500
+damage m/LargeBlockArmorBlock[1] 1500
+damage m/LargeBlockArmorBlock[2] 1500
+damage m/LargeBlockArmorBlock[3] 1500
+press m/MnMLarge Activate
+until m/MnMLarge detail~Constructing within=30
+move player m+0,3,3
+wait 1
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Successfully stored grid" within=10
+expect m exists=false
+chat /fh load 0.true
+until m exists within=10
+wait 3
+# Boost time kept (a few seconds of it spent), no job running.
+expect m/MnMLarge BoostSwitch=true detail~"Boost ON | Remaining: 06:" within=5
+expect m/MnMLarge detail!~Constructing

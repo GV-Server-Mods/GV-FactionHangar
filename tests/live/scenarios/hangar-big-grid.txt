@@ -1,0 +1,25 @@
+# E11 (hub #661): a 2,161-block grid (3 layers of 16 rows of 45 armor blocks and a battery) goes into the faction hangar and comes
+# out whole. The store takes the grid's snapshot in one tick and writes the blueprint file on a worker thread, deleting the grid
+# first (the grid is put back if the write fails), so the mod's cost on the game thread is small. The cost line measures the mod
+# over the 400 ticks around the store: about 14 ms in all, 11 ms of it on the worker (BlueprintIo.WriteAction) and about
+# 0.7 ms the snapshot (GetGridGroupObs); the limit below is 2.7 times what it measured.
+set world GameMode=Survival
+put !FactionHangarConfig.xml tests/live/config/fast.xml
+reload
+faction create TST Test
+faction join TST
+move player 3569,36772,26952
+build big LargeBlockArmorBlock*45@0,0,0 LargeBlockArmorBlock*45@0,0,1 LargeBlockArmorBlock*45@0,0,2 LargeBlockArmorBlock*45@0,0,3 LargeBlockArmorBlock*45@0,0,4 LargeBlockArmorBlock*45@0,0,5 LargeBlockArmorBlock*45@0,0,6 LargeBlockArmorBlock*45@0,0,7 LargeBlockArmorBlock*45@0,0,8 LargeBlockArmorBlock*45@0,0,9 LargeBlockArmorBlock*45@0,0,10 LargeBlockArmorBlock*45@0,0,11 LargeBlockArmorBlock*45@0,0,12 LargeBlockArmorBlock*45@0,0,13 LargeBlockArmorBlock*45@0,0,14 LargeBlockArmorBlock*45@0,0,15 LargeBlockArmorBlock*45@0,1,0 LargeBlockArmorBlock*45@0,1,1 LargeBlockArmorBlock*45@0,1,2 LargeBlockArmorBlock*45@0,1,3 LargeBlockArmorBlock*45@0,1,4 LargeBlockArmorBlock*45@0,1,5 LargeBlockArmorBlock*45@0,1,6 LargeBlockArmorBlock*45@0,1,7 LargeBlockArmorBlock*45@0,1,8 LargeBlockArmorBlock*45@0,1,9 LargeBlockArmorBlock*45@0,1,10 LargeBlockArmorBlock*45@0,1,11 LargeBlockArmorBlock*45@0,1,12 LargeBlockArmorBlock*45@0,1,13 LargeBlockArmorBlock*45@0,1,14 LargeBlockArmorBlock*45@0,1,15 LargeBlockArmorBlock*45@0,2,0 LargeBlockArmorBlock*45@0,2,1 LargeBlockArmorBlock*45@0,2,2 LargeBlockArmorBlock*45@0,2,3 LargeBlockArmorBlock*45@0,2,4 LargeBlockArmorBlock*45@0,2,5 LargeBlockArmorBlock*45@0,2,6 LargeBlockArmorBlock*45@0,2,7 LargeBlockArmorBlock*45@0,2,8 LargeBlockArmorBlock*45@0,2,9 LargeBlockArmorBlock*45@0,2,10 LargeBlockArmorBlock*45@0,2,11 LargeBlockArmorBlock*45@0,2,12 LargeBlockArmorBlock*45@0,2,13 LargeBlockArmorBlock*45@0,2,14 LargeBlockArmorBlock*45@0,2,15 LargeBlockBatteryBlock@0,3,0 at=3569,36772,26962 station owner=player noplate
+wait 1
+expect big blocks=2161
+chat /fh store
+wait 1
+chat /fh store 0
+cost 400
+expect world cost.insn<400000
+until world chat~"Successfully stored grid big" within=10
+expect big exists=false
+# The file was written: it comes out of the hangar with every block.
+chat /fh load 0.true
+until world chat~"Successfully spawned in grid 'big'" within=20
+expect big blocks=2161

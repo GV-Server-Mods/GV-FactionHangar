@@ -1,0 +1,27 @@
+# E11 (hub #661): the hangar list survives a save and reload, and a stored grid still comes out of it (its blueprint file was written).
+set world GameMode=Survival
+put !FactionHangarConfig.xml tests/live/config/fast.xml
+reload
+faction create TST Test
+faction join TST
+move player 3569,36772,26952
+build a LargeBlockBatteryBlock at=3569,36772,26962 station owner=player
+wait 1
+chat /fh store
+wait 1
+chat /fh store 0
+until world chat~"Successfully stored grid a" within=10
+chat /fh list
+until world chat~"Totals: 1/2" within=5
+save
+reload
+# After the reload the chat is empty again; the list is still there.
+expect a exists=false
+expect world chat!~Totals
+chat /fh list
+until world chat~"Totals: 1/2" within=5
+chat /fh load 0.true
+until world chat~"Successfully spawned in grid 'a'" within=10
+expect a exists
+chat /fh list
+until world chat~"does not have any stored grids" within=5
