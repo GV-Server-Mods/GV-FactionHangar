@@ -1,0 +1,14 @@
+# Hub #957: an identity that owns no grid gets no "hasn't logged in" line at startup. Removing an NPC faction leaves its
+# founder ("GON NPC<n>") factionless with no grids, like the server's "Space Pirates"; setk.ini's [log] errors fails the run
+# on that line. The player owns a grid, which is still auto-hangared.
+clear
+set world GameMode=Survival
+faction create GON Gone npc
+faction remove GON
+build ok LargeBlockBatteryBlock at=3569,36772,26952 station owner=player
+save
+put !FactionHangarConfig.xml tests/live/config/auto.xml
+reload
+until ok exists=false within=15
+chat /ph list
+until world chat~"[0] ok [AutoHangar]" within=5

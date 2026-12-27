@@ -180,7 +180,16 @@ namespace CustomHangar
             Dictionary<IMyFaction, bool> factionsToHangar = new Dictionary<IMyFaction, bool>();
             List<IMyFaction> expiredFactions = new List<IMyFaction>();
             List<long> expiredPlayers = new List<long>();
-            
+
+            HashSet<IMyEntity> ents = new HashSet<IMyEntity>();
+            MyAPIGateway.Entities.GetEntities(ents);
+            HashSet<long> gridOwners = new HashSet<long>();
+            foreach (var ent in ents)
+            {
+                IMyCubeGrid grid = ent as IMyCubeGrid;
+                if (grid != null) gridOwners.UnionWith(grid.BigOwners);
+            }
+
             foreach(var identity in allIdentities)
             {
                 IMyFaction faction = MyAPIGateway.Session.Factions.TryGetPlayerFaction(identity.IdentityId);
@@ -204,7 +213,9 @@ namespace CustomHangar
 
                 if (DateTime.Now - identity.LastLogoutTime >= TimeSpan.FromDays(config.autoHangarConfig.daysFactionLogin))
                 {
-                    MyLog.Default.WriteLineAndConsole($"[FactionHangar] Player {identity.DisplayName} hasn't logged in within {config.autoHangarConfig.daysFactionLogin} days.");
+                    // No line for NPCs and players with no grids: it filled the log at every restart
+                    if (gridOwners.Contains(identity.IdentityId))
+                        MyLog.Default.WriteLineAndConsole($"[FactionHangar] Player {identity.DisplayName} hasn't logged in within {config.autoHangarConfig.daysFactionLogin} days.");
 
                     if (faction != null)
                     {
@@ -237,10 +248,8 @@ namespace CustomHangar
 
             if (expiredFactions.Count > 0 || expiredPlayers.Count > 0)
             {
-                HashSet<IMyEntity> ents = new HashSet<IMyEntity>();
                 List<IMyCubeGrid> physicalGroup = new List<IMyCubeGrid>();
                 HashSet<long> processedGrids = new HashSet<long>();
-                MyAPIGateway.Entities.GetEntities(ents);
 
                 factionGrids.Clear();
                 playerGrids.Clear();

@@ -1,6 +1,7 @@
-# E11 (hub #661): auto-hangar of an inactive faction. After a reload with auto-hangar on and "days since login" 0, the faction's
+# E11 (hub #661): auto-hangar of an inactive faction. After a reload with auto-hangar on and "days since login" -1, the faction's
 # grids go into its hangar, except a grid with an excluded block (a large beacon here) and a grid docked to one owned outside
-# the faction (the dock's other end belongs to a friendly NPC faction).
+# the faction (the dock's other end belongs to a friendly NPC faction). -1, not 0: the engine's script clock can run a few
+# seconds behind the saved logout times, and then 0 days counts nobody as inactive.
 clear
 set world GameMode=Survival
 faction create TST Test
