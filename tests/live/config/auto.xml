@@ -5,7 +5,7 @@
   </NexusConfig>
   <AutoHangarConfig>
     <EnableAutoHangar>true</EnableAutoHangar>
-    <DaysSinceFactionLogin>0</DaysSinceFactionLogin>
+    <DaysSinceFactionLogin>-1</DaysSinceFactionLogin>
     <BypassSpawnConfigLimits>true</BypassSpawnConfigLimits>
     <BypassSpawningCost>true</BypassSpawningCost>
     <AutoHangarExclusions>
