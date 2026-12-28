@@ -1,7 +1,9 @@
 # (runbook I14; GVK-Settings#860, fixed in GV_MnM PR #3: the M&M writes its mod storage when a setting changes, since the game
 # never calls its IsSerialized when GVK_Settings adds a second game logic to the projector.)
 # What it checks: an M&M boosted and in the middle of a repair job is stored and unhangared at its place; it keeps its boost time
-# and no job is running (the job was started before the store; a new id never keeps a running job).
+# and settings, and no job is running (the job was started before the store; a new id never keeps a running job).
+# Terminal (hub #919): the job is the Start|Stop switch MnMJob (true = Start), and boost has no switch: it is on while the
+# info text shows time remaining. Allow Building and the boost amount are not defaults, so losing the settings fails.
 clear
 set world GameMode=Survival WelderSpeedMultiplier=0.25
 set player dmgmod=0 helmet=true oxygen=1 energy=1
@@ -14,16 +16,18 @@ until m/Battery working=true within=5
 wait 2
 set m/LargeBlockSmallContainer[0] item:Component/ZoneChip=40
 set m/LargeBlockSmallContainer[0] item:Component/SteelPlate=600
-set m/MnMLarge AutoRepairEnable=true AllowRepairs=true
+expect m/MnMLarge AllowRepairs=true AllowRBuilding=false
+set m/MnMLarge AllowRBuilding=true
 set m/MnMLarge Text=40
+expect m/MnMLarge detail!~"Boost remaining"
 press m/MnMLarge Boost
-until m/MnMLarge BoostSwitch=true detail~"Boost ON" within=5
+until m/MnMLarge detail~"Boost remaining: 06:40:00" within=5
 damage m/LargeBlockArmorBlock[0] 1500
 damage m/LargeBlockArmorBlock[1] 1500
 damage m/LargeBlockArmorBlock[2] 1500
 damage m/LargeBlockArmorBlock[3] 1500
-press m/MnMLarge Activate
-until m/MnMLarge detail~Constructing within=30
+set m/MnMLarge MnMJob=true
+until m/MnMLarge MnMJob=true detail~Constructing within=30
 move player m+0,3,3
 wait 1
 chat /fh store
@@ -34,6 +38,10 @@ expect m exists=false
 chat /fh load 0.true
 until m exists within=10
 wait 3
-# Boost time kept (a few seconds of it spent), no job running.
-expect m/MnMLarge BoostSwitch=true detail~"Boost ON | Remaining: 06:" within=5
-expect m/MnMLarge detail!~Constructing
+# Boost time kept (a few seconds of it spent), settings kept, no job running (checked again after the start delay).
+terminal m/MnMLarge
+until m/MnMLarge detail~"Boost remaining: 06:" within=5
+expect m/MnMLarge AllowRepairs=true AllowRBuilding=true Text=40
+expect m/MnMLarge MnMJob=false detail!~Constructing
+wait 12
+expect m/MnMLarge MnMJob=false detail!~Constructing detail~"Boost remaining: 06:"

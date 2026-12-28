@@ -8,13 +8,18 @@ build m LargeBlockBatteryBlock@0,0,0 MnMLarge@1,0,0 LargeBlockSmallContainer@2,0
 until m/Battery working=true within=5
 wait 2
 set m/LargeBlockSmallContainer[0] item:Component/ZoneChip=40
-set m/MnMLarge AutoRepairEnable=true
+expect m/MnMLarge AllowRepairs=true AllowRBuilding=false
+expect m/MnMLarge detail!~"Boost remaining"
 set m/MnMLarge Text=40
 press m/MnMLarge Boost
-until m/MnMLarge BoostSwitch=true detail~"Boost ON" within=5
+until m/MnMLarge detail~"Boost remaining: 06:40:00" within=5
+# Changed after the purchase, so each needs its own write; neither is the default, so losing them fails.
+set m/MnMLarge AllowRepairs=false
+set m/MnMLarge AllowRBuilding=true
+wait 2
 save
 reload
 wait 5
 terminal m/MnMLarge
 wait 2
-expect m/MnMLarge AutoRepairEnable=true BoostSwitch=true detail~"Boost ON"
+expect m/MnMLarge AllowRepairs=false AllowRBuilding=true Text=40 detail~"Boost remaining: 06:40:00"
